@@ -1,0 +1,5 @@
+STU_ID = 000000000
+
+# Local development compatibility shim. Online submission metadata is omitted.
+define git_commit
+endef
