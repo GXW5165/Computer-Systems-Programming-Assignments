@@ -5,8 +5,14 @@
 // special values
 FLOAT p_zero, n_zero, p_inf, n_inf, p_nan, n_nan;
 
+// Shift one bit toward the GRS field, retaining every discarded 1 in S.
+static uint64_t shift_right_sticky(uint64_t sig)
+{
+	return (sig >> 1) | (sig & 1);
+}
+
 // the last three bits of the significand are reserved for the GRS bits
-inline uint32_t internal_normalize(uint32_t sign, int32_t exp, uint64_t sig_grs)
+uint32_t internal_normalize(uint32_t sign, int32_t exp, uint64_t sig_grs)
 {
 
 	// normalization
@@ -21,35 +27,26 @@ inline uint32_t internal_normalize(uint32_t sign, int32_t exp, uint64_t sig_grs)
 			   )
 		{
 
-			/* TODO: shift right, pay attention to sticky bit*/
-			printf("\e[0;31mPlease implement me at fpu.c\e[0m\n");
-			fflush(stdout);
-			assert(0);
+			sig_grs = shift_right_sticky(sig_grs);
+			exp++;
 		}
 
 		if (exp >= 0xff)
 		{
-			/* TODO: assign the number to infinity */
-			printf("\e[0;31mPlease implement me at fpu.c\e[0m\n");
-			fflush(stdout);
-			assert(0);
+			exp = 0xff;
+			sig_grs = 0;
 			overflow = true;
 		}
 		if (exp == 0)
 		{
 			// we have a denormal here, the exponent is 0, but means 2^-126,
 			// as a result, the significand should shift right once more
-			/* TODO: shift right, pay attention to sticky bit*/
-			printf("\e[0;31mPlease implement me at fpu.c\e[0m\n");
-			fflush(stdout);
-			assert(0);
+			sig_grs = shift_right_sticky(sig_grs);
 		}
 		if (exp < 0)
 		{
-			/* TODO: assign the number to zero */
-			printf("\e[0;31mPlease implement me at fpu.c\e[0m\n");
-			fflush(stdout);
-			assert(0);
+			exp = 0;
+			sig_grs = 0;
 			overflow = true;
 		}
 	}
@@ -58,18 +55,13 @@ inline uint32_t internal_normalize(uint32_t sign, int32_t exp, uint64_t sig_grs)
 		// normalize toward left
 		while (((sig_grs >> (23 + 3)) == 0) && exp > 0)
 		{
-			/* TODO: shift left */
-			printf("\e[0;31mPlease implement me at fpu.c\e[0m\n");
-			fflush(stdout);
-			assert(0);
+			sig_grs <<= 1;
+			exp--;
 		}
 		if (exp == 0)
 		{
 			// denormal
-			/* TODO: shift right, pay attention to sticky bit*/
-			printf("\e[0;31mPlease implement me at fpu.c\e[0m\n");
-			fflush(stdout);
-			assert(0);
+			sig_grs = shift_right_sticky(sig_grs);
 		}
 	}
 	else if (exp == 0 && sig_grs >> (23 + 3) == 1)
@@ -80,10 +72,27 @@ inline uint32_t internal_normalize(uint32_t sign, int32_t exp, uint64_t sig_grs)
 
 	if (!overflow)
 	{
-		/* TODO: round up and remove the GRS bits */
-		printf("\e[0;31mPlease implement me at fpu.c\e[0m\n");
-		fflush(stdout);
-		assert(0);
+		// Round to nearest; an exact halfway result keeps an even LSB.
+		uint32_t grs = sig_grs & 0x7;
+		bool round_up = grs > 0x4 || (grs == 0x4 && ((sig_grs >> 3) & 1));
+		sig_grs = (sig_grs >> 3) + round_up;
+
+		if (exp == 0 && sig_grs >= 0x800000)
+		{
+			// Rounding a denormal can produce the smallest normal.
+			exp = 1;
+		}
+		else if (sig_grs >= 0x1000000)
+		{
+			// The carry from rounding needs one more normalization step.
+			sig_grs >>= 1;
+			exp++;
+		}
+		if (exp >= 0xff)
+		{
+			exp = 0xff;
+			sig_grs = 0;
+		}
 	}
 
 	FLOAT f;
@@ -155,13 +164,9 @@ uint32_t internal_float_add(uint32_t b, uint32_t a)
 		sig_b |= 0x800000; // the hidden 1
 
 	// alignment shift for fa
-	uint32_t shift = 0;
-
-	/* TODO: shift = ? */
-	printf("\e[0;31mPlease implement me at fpu.c\e[0m\n");
-	fflush(stdout);
-	assert(0);
-	assert(shift >= 0);
+	// Encoded exponents 0 and 1 both represent the actual exponent -126.
+	uint32_t shift = (fb.exponent == 0 ? 1 : fb.exponent)
+				   - (fa.exponent == 0 ? 1 : fa.exponent);
 
 	sig_a = (sig_a << 3); // guard, round, sticky
 	sig_b = (sig_b << 3);
@@ -197,7 +202,7 @@ uint32_t internal_float_add(uint32_t b, uint32_t a)
 		f.sign = 0;
 	}
 
-	uint32_t exp_res = fb.exponent;
+	int32_t exp_res = fb.exponent;
 	return internal_normalize(f.sign, exp_res, sig_res);
 }
 
@@ -284,12 +289,15 @@ uint32_t internal_float_mul(uint32_t b, uint32_t a)
 		fb.exponent++;
 
 	sig_res = sig_a * sig_b; // 24b * 24b
-	uint32_t exp_res = 0;
-
-	/* TODO: exp_res = ? leave space for GRS bits. */
-	printf("\e[0;31mPlease implement me at fpu.c\e[0m\n");
-	fflush(stdout);
-	assert(0);
+	// The product has 46 fractional bits; internal_normalize expects 26.
+	int32_t exp_res = (int32_t)fa.exponent + (int32_t)fb.exponent - 127 - 20;
+	if (exp_res == 0)
+	{
+		// Arithmetic exponent 0 means -127, whereas encoded 0 means -126.
+		// Enter normalization at exponent 1 with half the significand.
+		sig_res = shift_right_sticky(sig_res);
+		exp_res = 1;
+	}
 	return internal_normalize(f.sign, exp_res, sig_res);
 }
 
@@ -366,12 +374,22 @@ uint32_t internal_float_div(uint32_t b, uint32_t a)
 	}
 
 	sig_res = sig_a / sig_b;
+	// A nonzero remainder represents further nonzero bits below the quotient.
+	if (sig_a % sig_b != 0)
+		sig_res |= 1;
 
 	if (fa.exponent == 0)
 		fa.exponent++;
 	if (fb.exponent == 0)
 		fb.exponent++;
-	uint32_t exp_res = fa.exponent - fb.exponent + 127 - (shift - 23 - 3);
+	// Compensate for the precision shifts and the 26 fractional bits.
+	int32_t exp_res = (int32_t)fa.exponent - (int32_t)fb.exponent + 127 - (shift - 26);
+	if (exp_res == 0)
+	{
+		// Match the encoded-zero convention used by the addition path.
+		sig_res = shift_right_sticky(sig_res);
+		exp_res = 1;
+	}
 	return internal_normalize(f.sign, exp_res, sig_res);
 }
 

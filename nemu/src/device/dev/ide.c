@@ -82,7 +82,13 @@ make_pio_handler(handler_ide)
 		{
 			/* read 4 bytes data from disk */
 			assert(!ide_write);
-			fread(&buf, 4, 1, disk_fp);
+			size_t read_count = fread(&buf, 4, 1, disk_fp);
+			if (read_count != 1)
+			{
+				fprintf(stderr, "Failed to read 4 bytes from disk image\n");
+				assert(0);
+				return;
+			}
 			write_io_port(IDE_PORT_BASE, 4, buf);
 
 			byte_cnt += 4;

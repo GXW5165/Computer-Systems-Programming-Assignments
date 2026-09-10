@@ -10,7 +10,7 @@
 *.elf
 *.img
 scripts/score_testcases/
-#kernel/src/memory/mm_malloc.o
+!kernel/src/memory/mm_malloc.o
 #!scripts/score_testcases/30000/*.img
 
 # Linker output
@@ -62,6 +62,10 @@ game/data/
 *.idb
 *.pdb
 scripts/.single_exec_res
+
+# Platform-only packages and submission helpers are not part of local builds.
+/submit/
+/scripts/submit
 
 # Kernel Module Compile Results
 *.mod*

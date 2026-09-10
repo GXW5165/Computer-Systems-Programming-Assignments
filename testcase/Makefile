@@ -1,8 +1,9 @@
 .PHONY: testcase clean
+.DEFAULT_GOAL := testcase
 
 CC := gcc
 LD := ld
-CFLAGS := -ggdb3 -MMD -MP -Wall -m32 -march=i386 -fno-pic -fno-builtin -fno-stack-protector -I../include -I../libs/newlib/include
+CFLAGS := -std=gnu11 -ggdb3 -MMD -MP -Wall -m32 -march=i386 -fno-pic -fno-builtin -fno-stack-protector -I../include -I../libs/newlib/include
 
 
 LDFLAGS := -m elf_i386 -e start -Ttext=0x30000
@@ -18,7 +19,13 @@ COBJS := $(CFILES:.c=.o)
 SBINS := $(SFILES:.S=)
 CBINS := $(CFILES:.c=)
 
-testcase: start.o $(SOBJS) $(COBJS) $(SBINS) $(CBINS) Makefile
+testcase: $(SBINS) $(CBINS)
+
+$(SOBJS) $(COBJS) src/start.o: Makefile
+$(SBINS) $(CBINS): src/start.o ../libs/newlib/libc.a | bin
+
+bin:
+	mkdir -p $@
 
 %.o: %.c
 	$(CC) $(CFLAGS) -c -o $@ $<
@@ -32,9 +39,10 @@ testcase: start.o $(SOBJS) $(COBJS) $(SBINS) $(CBINS) Makefile
 	cp $@ $(addprefix bin/,$(notdir $@))
 	objcopy -S -O binary -B i386 $(addprefix bin/,$(notdir $@)) $(addprefix bin/,$(notdir $@)).img
 
-start.o: start.S
+src/start.o: start.S
 	$(CC) $(CFLAGS) -c -o src/start.o start.S	
 
+-include $(SOBJS:.o=.d) $(COBJS:.o=.d) src/start.d
 
 clean:
 	-rm -f $(SOBJS) $(SOBJS:.o=.d) src/start.o src/start.d

@@ -1,9 +1,10 @@
 LIB_COMMON_DIR = ../libs
+.DEFAULT_GOAL := kernel
 NEWLIBC_DIR = $(LIB_COMMON_DIR)/newlib
 
 CC = gcc
-CFLAGS = -m32 -MMD -Wall -Werror -march=i386 -fno-builtin -fno-omit-frame-pointer -fno-stack-protector -I./include -I../include -I$(NEWLIBC_DIR)/include
-ASFLAGS = -m32 -MMD -I./include -I../include
+CFLAGS = -std=gnu11 -m32 -fno-pie -MMD -Wall -Werror -march=i386 -fno-builtin -fno-omit-frame-pointer -fno-stack-protector -I./include -I../include -I$(NEWLIBC_DIR)/include
+ASFLAGS = -m32 -fno-pie -MMD -I./include -I../include
 LDFLAGS = -Ttext=0x30000 -m elf_i386 # before page
 #LDFLAGS = -Ttext=0xc0030000 -m elf_i386 
 
@@ -23,6 +24,8 @@ kernel: $(ALL_OBJS) ../include/config.h Makefile
 	objcopy -S -O binary kernel kernel.img
 
 -include $(ALL_OBJS:.o=.d)
+
+$(ALL_OBJS): Makefile
 
 clean:
 	-rm -f kernel kernel.img $(ALL_OBJS) $(ALL_OBJS:.o=.d)

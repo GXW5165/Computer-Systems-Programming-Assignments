@@ -192,7 +192,8 @@ cmd_handler(cmd_d)
 		while (1)
 		{
 			printf("Deleta all breakpoints? (y or n)");
-			scanf("%c", &c);
+			if (scanf(" %c", &c) != 1)
+				return 0;
 			switch (c)
 			{
 			case 'y':

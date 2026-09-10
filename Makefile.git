@@ -1,5 +1,3 @@
+# Public placeholder retained for the repository's pre-push privacy check.
+# Local builds do not include this file or use platform submission hooks.
 STU_ID = 000000000
-
-# Local development compatibility shim. Online submission metadata is omitted.
-define git_commit
-endef
