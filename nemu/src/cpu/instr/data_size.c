@@ -6,6 +6,8 @@ extern bool has_prefix;
 make_instr_func(data_size_16)
 {
 	uint8_t op_code = 0;
+	uint8_t saved_size = data_size;
+	bool saved_prefix = has_prefix;
 	int len = 0;
 	data_size = 16;
 	has_prefix = true;
@@ -15,7 +17,7 @@ make_instr_func(data_size_16)
 #else
 	len = opcode_entry[op_code](eip + 1, op_code);
 #endif
-	data_size = 32;
-	has_prefix = false;
-	return 1 + len;
+	data_size = saved_size;
+	has_prefix = saved_prefix;
+	return len == 0 ? 0 : 1 + len;
 }

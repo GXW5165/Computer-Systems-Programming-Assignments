@@ -15,8 +15,8 @@ make_instr_func(rep_repe)
 	{
 		opcode_entry[op](eip + 1, op);
 		cpu.gpr[REG_ECX]._32--;
-		/**/
-		if ((op == 0xA6 || op == 0xA7 || op == 0xAE || op == 0xAF) && cpu.eflags.ZF == 1)
+		/* REPE continues only while compared elements are equal. */
+		if ((op == 0xA6 || op == 0xA7 || op == 0xAE || op == 0xAF) && cpu.eflags.ZF == 0)
 		{
 			break;
 		}

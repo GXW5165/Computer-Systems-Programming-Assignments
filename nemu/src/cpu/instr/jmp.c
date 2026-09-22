@@ -1,20 +1,34 @@
 #include "cpu/instr.h"
 
+static int jump_relative(uint32_t eip, uint32_t width)
+{
+    OPERAND rel = {.type = OPR_IMM, .sreg = SREG_CS,
+                   .data_size = width, .addr = eip + 1};
+    operand_read(&rel);
+    int len = 1 + width / 8;
+    print_asm_1("jmp", "", len, &rel);
+    cpu.eip = eip + len + sign_ext(rel.val, width);
+    if (width == 16) cpu.eip &= 0xffff;
+    return 0;
+}
+
 make_instr_func(jmp_near)
 {
-        OPERAND rel;
-        rel.type = OPR_IMM;
-        rel.sreg = SREG_CS;
-        rel.data_size = data_size;
-        rel.addr = eip + 1;
+    return jump_relative(eip, data_size);
+}
 
-        operand_read(&rel);
+make_instr_func(jmp_short)
+{
+    return jump_relative(eip, 8);
+}
 
-        int offset = sign_ext(rel.val, data_size);
-        // thank Ting Xu from CS'17 for finding this bug
-        print_asm_1("jmp", "", 1 + data_size / 8, &rel);
-
-        cpu.eip += offset;
-
-        return 1 + data_size / 8;
+make_instr_func(jmp_rm_v)
+{
+    OPERAND dest;
+    dest.data_size = data_size;
+    int len = 1 + modrm_rm(eip + 1, &dest);
+    operand_read(&dest);
+    print_asm_1("jmp", "", len, &dest);
+    cpu.eip = dest.val;
+    return 0;
 }

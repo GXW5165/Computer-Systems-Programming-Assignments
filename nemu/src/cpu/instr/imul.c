@@ -1,5 +1,14 @@
 #include "cpu/instr.h"
 
+/* PA1 alu_imul returns the full product; the instruction sets CF/OF. */
+static int64_t instr_imul(int32_t src, int32_t dest, size_t width)
+{
+	int64_t product = alu_imul(src, dest, width);
+	int64_t truncated = (int32_t)sign_ext((uint32_t)product, width);
+	cpu.eflags.CF = cpu.eflags.OF = (product != truncated);
+	return product;
+}
+
 make_instr_func(imul_rm2r_v)
 {
 	int len = 1;
@@ -9,10 +18,10 @@ make_instr_func(imul_rm2r_v)
 	len += modrm_r_rm(eip + 1, &r, &rm);
 	operand_read(&r);
 	operand_read(&rm);
-	r.val = alu_imul(sign_ext(rm.val, data_size), sign_ext(r.val, data_size), data_size);
+	r.val = instr_imul(sign_ext(rm.val, data_size), sign_ext(r.val, data_size), data_size);
 	operand_write(&r);
 
-	print_asm_2("imul", "b", len, &rm, &r);
+	print_asm_2("imul", data_size == 16 ? "w" : "l", len, &rm, &r);
 	return len;
 }
 
@@ -27,7 +36,7 @@ make_instr_func(imul_rm2a_b)
 	len += modrm_rm(eip + 1, &rm);
 	operand_read(&al);
 	operand_read(&rm);
-	uint32_t res = alu_imul(sign_ext(rm.val, 8), sign_ext(al.val, 8), 8);
+	uint32_t res = instr_imul(sign_ext(rm.val, 8), sign_ext(al.val, 8), 8);
 	OPERAND ax;
 	ax.data_size = 16;
 	ax.type = OPR_REG;
@@ -55,7 +64,7 @@ make_instr_func(imul_rm2a_v)
 	dx.addr = REG_DX;
 	if (data_size == 16)
 	{
-		int32_t res = alu_imul(sign_ext(rm.val, 16), sign_ext(a.val, 16), 16);
+		int32_t res = instr_imul(sign_ext(rm.val, 16), sign_ext(a.val, 16), 16);
 		dx.data_size = ax.data_size = 16;
 		ax.val = res & 0xffff;
 		dx.val = (res >> 16) & 0xffff;
@@ -63,7 +72,7 @@ make_instr_func(imul_rm2a_v)
 	}
 	else
 	{ // data_size == 32
-		int64_t res = alu_imul(sign_ext(rm.val, 32), sign_ext(a.val, 32), 32);
+		int64_t res = instr_imul(sign_ext(rm.val, 32), sign_ext(a.val, 32), 32);
 		dx.data_size = ax.data_size = 32;
 		ax.val = res & 0xffffffff;
 		dx.val = (res >> 32) & 0xffffffff;
@@ -86,7 +95,7 @@ make_instr_func(imul_irm2r_v)
 	imm.addr = eip + len;
 	operand_read(&rm);
 	operand_read(&imm);
-	r.val = alu_imul(sign_ext(imm.val, data_size), sign_ext(rm.val, data_size), data_size);
+	r.val = instr_imul(sign_ext(imm.val, data_size), sign_ext(rm.val, data_size), data_size);
 	operand_write(&r);
 	print_asm_3("imul", "l", len + data_size / 8, &imm, &rm, &r);
 	return len + data_size / 8;
@@ -104,7 +113,7 @@ make_instr_func(imul_i8rm2r_v)
 	imm.addr = eip + len;
 	operand_read(&rm);
 	operand_read(&imm);
-	r.val = alu_imul(sign_ext(imm.val, 8), sign_ext(rm.val, data_size), data_size);
+	r.val = instr_imul(sign_ext(imm.val, 8), sign_ext(rm.val, data_size), data_size);
 	operand_write(&r);
 	print_asm_3("imul", data_size == 16 ? "w" : "l", len + 1, &imm, &rm, &r);
 	return len + 1;

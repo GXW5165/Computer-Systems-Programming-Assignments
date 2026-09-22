@@ -40,6 +40,8 @@ make_instr_func(group_2_cv);
 make_instr_func(group_3_b);
 make_instr_func(group_3_v);
 
+extern instr_func group_4_entry[];
+make_instr_func(group_4);
 make_instr_func(group_5_indirect);
 
 make_instr_func(group_7);
