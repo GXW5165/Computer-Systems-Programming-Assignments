@@ -37,12 +37,13 @@ uint32_t loader()
 		if (ph->p_type == PT_LOAD)
 		{
 
-			// remove this panic!!!
-			panic("Please implement the loader");
+			/* Copy the file-backed part of the segment from the RAM disk. */
+			memcpy((void *)ph->p_vaddr, (uint8_t *)elf + ph->p_offset,
+				   ph->p_filesz);
 
-/* TODO: copy the segment from the ELF file to its proper memory area */
-
-/* TODO: zeror the memory area [vaddr + file_sz, vaddr + mem_sz) */
+			/* The remaining memory (including .bss) has no bytes in the file. */
+			memset((void *)(ph->p_vaddr + ph->p_filesz), 0,
+				   ph->p_memsz - ph->p_filesz);
 
 #ifdef IA32_PAGE
 			/* Record the program break for future use */
