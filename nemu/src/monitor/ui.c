@@ -19,7 +19,8 @@ char *rl_gets()
 	do
 	{
 		line_read = readline("(nemu) ");
-	} while (!(line_read && *line_read));
+	} while (line_read && !*line_read);
+	if (!line_read) return NULL;
 	add_history(line_read);
 	return line_read;
 }
@@ -106,7 +107,7 @@ cmd_handler(cmd_p)
 	}
 	else
 	{
-		printf("%d\n", val);
+		printf("%u (0x%08x)\n", val, val);
 	}
 	return 0;
 
@@ -290,6 +291,7 @@ void ui_mainloop(bool autorun)
 	{
 		// read user command
 		char *user_cmd = rl_gets();
+		if (!user_cmd) return;
 		char *user_cmd_end = user_cmd + strlen(user_cmd);
 		// parse the command
 		char *cmd = strtok(user_cmd, " ");
@@ -300,7 +302,8 @@ void ui_mainloop(bool autorun)
 		}
 
 		// the remaining part of user_cmd is considered as arguments
-		char *args = user_cmd + strlen(cmd) + 1;
+		char *args = cmd + strlen(cmd);
+		if (args < user_cmd_end) args++;
 		args += strspn(args, " ");
 		if (args >= user_cmd_end)
 		{
