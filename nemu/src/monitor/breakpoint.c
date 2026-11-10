@@ -27,7 +27,7 @@ void init_bp_list()
 
 static BP *new_BP()
 {
-	assert(free_ != NULL);
+	if (free_ == NULL) return NULL;
 	BP *p = free_;
 	free_ = free_->next;
 	assert(p->in_use == false);
@@ -41,8 +41,6 @@ static void free_BP(BP *p)
 	assert(p->in_use == true);
 	if (p->type == WATCHPOINT)
 		free(p->expr);
-	else 
-		vaddr_write(p->addr, SREG_CS, 1, p->ori_byte);
 	p->in_use = false;
 	p->next = free_;
 	free_ = p;
@@ -50,12 +48,14 @@ static void free_BP(BP *p)
 
 int set_breakpoint(vaddr_t addr)
 {
+	BP *existing = find_breakpoint(addr);
+	if (existing) return existing->NO;
 	BP *p = new_BP();
+	if (!p) return -1;
 	p->type = BREAKPOINT;
 	p->addr = addr;
 
-	p->ori_byte = instr_fetch(p->addr, 1);
-	vaddr_write(p->addr, SREG_CS, 1, INT3_CODE);
+	/* Compare EIP before execution; loader writes cannot erase this breakpoint. */
 	p->enable = true;
 
 	p->next = head;
@@ -72,8 +72,13 @@ int set_watchpoint(char *e)
 		return -1;
 
 	BP *p = new_BP();
+	if (!p) return -1;
 	p->type = WATCHPOINT;
 	p->expr = strdup(e);
+	if (!p->expr) {
+		free_BP(p);
+		return -1;
+	}
 	p->old_val = val;
 	p->enable = true;
 
@@ -141,7 +146,7 @@ void list_breakpoint()
 	{
 		if (p->type == BREAKPOINT)
 		{
-			printf("%8d\t%6s\t%#08x\t%8s\t%x\n", p->NO, "B", p->addr, p->enable ? "Yes" : "No", p->ori_byte);
+			printf("%8d\t%6s\t%#08x\t%8s\n", p->NO, "B", p->addr, p->enable ? "Yes" : "No");
 		}
 		else
 		{
@@ -156,7 +161,7 @@ BP *find_breakpoint(vaddr_t addr)
 	for (p = head; p != NULL; p = p->next)
 	{
 		assert(p->in_use == true);
-		if (p->type == BREAKPOINT && p->addr == addr)
+		if (p->type == BREAKPOINT && p->enable && p->addr == addr)
 		{
 			break;
 		}
@@ -173,7 +178,6 @@ void resume_breakpoints()
 		assert(p->in_use == true);
 		if (p->type == BREAKPOINT)
 		{
-			vaddr_write(p->addr, SREG_CS, 1, INT3_CODE);
 			p->enable = true;
 		}
 	}
@@ -187,7 +191,7 @@ void mask_breakpoints()
 		assert(p->in_use == true);
 		if (p->type == BREAKPOINT)
 		{
-			vaddr_write(p->addr, SREG_CS, 1, p->ori_byte);
+			p->enable = false;
 		}
 	}
 }

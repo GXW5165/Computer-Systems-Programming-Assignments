@@ -14,12 +14,14 @@ uint8_t data_size = 32;
 bool verbose = false;
 bool is_nemu_hlt = false;
 bool has_prefix = false;
+static bool address_breakpoint_pending;
 
 #define sign(x) ((uint32_t)(x) >> 31)
 
 void do_devices();
 void init_cpu(const uint32_t init_eip)
 {
+	address_breakpoint_pending = false;
 	cpu.eflags.val = 0x0;
 	fpu.status.val = 0x0;
 	int i = 0;
@@ -48,44 +50,30 @@ void init_cpu(const uint32_t init_eip)
 
 void exec(uint32_t n)
 {
-	static BP *bp = NULL;
 	verbose = (n <= 100000);
 	int instr_len = 0;
-	bool hit_break_rerun = false;
-
-	if (nemu_state == NEMU_BREAK)
-	{
-		hit_break_rerun = true;
-	}
+	/* Continue past the address that stopped us once, then re-arm it. */
+	bool skip_breakpoint = address_breakpoint_pending && nemu_state == NEMU_BREAK;
+	address_breakpoint_pending = false;
 
 	nemu_state = NEMU_RUN;
 	while (n > 0 && nemu_state == NEMU_RUN)
 	{
 		if(!is_nemu_hlt)
 		{
+			if (!skip_breakpoint && find_breakpoint(cpu.eip)) {
+				printf("hit breakpoint at eip = 0x%08x\n", cpu.eip);
+				nemu_state = NEMU_BREAK;
+				address_breakpoint_pending = true;
+				break;
+			}
+			skip_breakpoint = false;
 			instr_len = exec_inst();
 			cpu.eip += instr_len;
 			n--;
 
-			if (hit_break_rerun)
-			{
-				resume_breakpoints();
-				hit_break_rerun = false;
-			}
-
-			// check for breakpoints
-			if (nemu_state == NEMU_BREAK)
-			{
-				// find break in the list
-				bp = find_breakpoint(cpu.eip - 1);
-				if (bp)
-				{
-					// found, then restore the original opcode
-					vaddr_write(bp->addr, SREG_CS, 1, bp->ori_byte);
-					cpu.eip--;
-				}
-				// not found, it is triggered by BREAK_POINT in the code, do nothing
-			}
+			/* BREAK_POINT instructions still stop after their own byte. */
+			if (nemu_state == NEMU_BREAK || nemu_state == NEMU_STOP) break;
 
 			// check for watchpoints
 

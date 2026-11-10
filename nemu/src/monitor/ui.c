@@ -2,7 +2,11 @@
 #include "monitor/ui.h"
 #include "monitor/breakpoint.h"
 #include "cpu/cpu.h"
+#include "memory/memory.h"
 
+#include <ctype.h>
+#include <errno.h>
+#include <limits.h>
 #include <stdlib.h>
 #include <readline/readline.h>
 #include <readline/history.h>
@@ -116,13 +120,42 @@ p_error:
 	return 0;
 }
 
-uint32_t look_up_fun_symtab(char *, bool *);
+cmd_handler(cmd_x)
+{
+	char *end;
+	if (!args || !isdigit((unsigned char)*args)) goto x_error;
+	errno = 0;
+	unsigned long count = strtoul(args, &end, 10);
+	if (errno || count == 0 || !isspace((unsigned char)*end)) goto x_error;
+	while (isspace((unsigned char)*end)) end++;
+	if (!*end) goto x_error;
+	bool success;
+	uint32_t addr = expr(end, &success);
+	if (!success) {
+		printf("invalid expression: '%s'\n", end);
+		return 0;
+	}
+	/* Check the entire range before printing or reading any word. */
+	uint64_t limit = UINT64_C(1) << 32;
+#if !defined(IA32_SEG) && !defined(IA32_PAGE)
+	limit = MEM_SIZE_B;
+#endif
+	if (addr >= limit || count > (limit - addr) / 4) {
+		puts("Memory scan out of range");
+		return 0;
+	}
+	for (unsigned long i = 0; i < count; i++, addr += 4)
+		printf("0x%08x: 0x%08x\n", addr, vaddr_read(addr, SREG_DS, 4));
+	return 0;
+x_error:
+	puts("Command format: \"x N EXPR\" (N must be positive)");
+	return 0;
+}
 
 //static void cmd_b(char *e, char *cmd_end) {
 cmd_handler(cmd_b)
 {
 	vaddr_t addr;
-	char fun_name[81];
 	bool success;
 	if (args == NULL)
 	{
@@ -131,34 +164,27 @@ cmd_handler(cmd_b)
 
 	args += strspn(args, " ");
 	if (*args == '*')
-	{
 		args++;
-		addr = expr(args, &success);
-		if (!success)
-		{
-			printf("invalid expression: '%s'\n", args);
-			return 0;
-		}
-	}
-	else if (sscanf(args, "%80[a-zA-Z0-9_]", fun_name) == 1)
-	{
-		//addr = look_up_fun_symtab(fun_name, &success) + 3;	// +3 to skip the machine code of "push %ebp; movl %esp, %ebp"
-		addr = look_up_fun_symtab(fun_name, &success);
-		if (!success)
-		{
-			printf("function '%s' not found\n", fun_name);
-			return 0;
-		}
-	}
-	else
-	{
-	b_error:
-		puts("Command format: \"b *ADDR\" or \"b FUN\"");
+	addr = expr(args, &success);
+	if (!success) {
+		printf("invalid expression: '%s'\n", args);
 		return 0;
 	}
-
+#if !defined(IA32_SEG) && !defined(IA32_PAGE)
+	if (addr >= MEM_SIZE_B) {
+		puts("Breakpoint address out of range");
+		return 0;
+	}
+#endif
 	int NO = set_breakpoint(addr);
+	if (NO < 0) {
+		puts("No free breakpoint slots");
+		return 0;
+	}
 	printf("set breakpoint %d at address 0x%08x\n", NO, addr);
+	return 0;
+b_error:
+	puts("Command format: \"b EXPR\" or \"b *ADDR\"");
 	return 0;
 }
 
@@ -232,6 +258,7 @@ static struct
 	{"c", "Continue the execution of the program", cmd_c},
 	{"q", "Exit NEMU", cmd_q},
 	{"p", "Evaluate an expression", cmd_p},
+	{"x", "Scan N four-byte words: x N EXPR", cmd_x},
 	{"b", "Set breakpoint", cmd_b},
 	{"w", "Set watchpoint", cmd_w},
 	{"d", "Delete breakpoint(s).", cmd_d},
