@@ -5,6 +5,16 @@
 
 #ifdef CACHE_ENABLED
 
+#define CACHE_BLOCK_SIZE 64
+#define CACHE_WAYS 8
+#define CACHE_SETS 128
+
+typedef struct {
+	bool valid;
+	uint32_t tag;
+	uint8_t data[CACHE_BLOCK_SIZE];
+} CacheLine;
+
 // init the cache
 void init_cache();
 

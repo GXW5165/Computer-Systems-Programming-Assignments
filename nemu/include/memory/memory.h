@@ -13,6 +13,10 @@
 extern uint8_t hw_mem[];
 extern uint64_t hw_mem_access_time;
 
+/* Backing RAM access; cache fills and write-through must not recurse. */
+uint32_t hw_mem_read(paddr_t paddr, size_t len);
+void hw_mem_write(paddr_t paddr, size_t len, uint32_t data);
+
 #define hwa_to_va(p) ((void *)(hw_mem + (unsigned)p))
 
 // read memory with physical address and size of bytes
