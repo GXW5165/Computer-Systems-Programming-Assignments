@@ -3,6 +3,43 @@
 
 #include "nemu.h"
 
+#ifdef IA32_SEG
+typedef struct {
+	uint16_t limit;
+	uint32_t base;
+} GDTR;
+
+typedef union {
+	struct {
+		uint32_t pe : 1;
+		uint32_t mp : 1;
+		uint32_t em : 1;
+		uint32_t ts : 1;
+		uint32_t et : 1;
+		uint32_t reserved : 26;
+		uint32_t pg : 1;
+	};
+	uint32_t val;
+} CR0;
+
+typedef struct {
+	union {
+		uint16_t val;
+		struct {
+			uint16_t rpl : 2;
+			uint16_t ti : 1;
+			uint16_t index : 13;
+		};
+	};
+	// Cached descriptor fields, refreshed only when the selector is loaded.
+	uint32_t base;
+	uint32_t limit;
+	uint32_t type : 5;
+	uint32_t privilege_level : 2;
+	uint32_t soft_use : 1;
+} SegReg;
+#endif
+
 // define the structure of registers
 typedef struct
 {
@@ -55,8 +92,8 @@ typedef struct
 	} eflags;
 
 #ifdef IA32_SEG
-	GDTR gdtr; // GDTR, todo: define type GDTR
-	// segment registers, todo: define type SegReg
+	GDTR gdtr;
+	// The order matches the segment-register encodings in ModR/M.
 	union {
 		SegReg segReg[6];
 		struct
@@ -64,7 +101,7 @@ typedef struct
 			SegReg es, cs, ss, ds, fs, gs;
 		};
 	};
-	// control registers, todo: define type CR0
+	// control register 0
 	CR0 cr0;
 #else
 	uint8_t dummy_seg[142]; // make __ref_ instructions safe to use

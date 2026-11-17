@@ -9,7 +9,7 @@ void operand_read(OPERAND *opr)
 	switch (opr->type)
 	{
 	case OPR_MEM:
-		//assert(opr->sreg == SREG_DS || opr->sreg == SREG_SS ...);
+		assert(opr->sreg < 6);
 		// thank Peiwen Yu from NJU CS'16 for fixing the data size issue
 		opr->val = vaddr_read(opr->addr, opr->sreg, opr->data_size / 8);
 		break;
@@ -48,6 +48,7 @@ void operand_read(OPERAND *opr)
 		break;
 	case OPR_SREG:
 #ifdef IA32_SEG
+		assert(opr->addr < 6);
 		opr->val = cpu.segReg[opr->addr].val;
 #endif
 		break;
@@ -81,7 +82,7 @@ void operand_write(OPERAND *opr)
 	{
 	case OPR_MEM:
 		// data size here
-		//assert(opr->sreg == SREG_DS || opr->sreg == SREG_SS);
+		assert(opr->sreg < 6);
 		vaddr_write(opr->addr, opr->sreg, opr->data_size / 8, opr->val);
 		break;
 	case OPR_REG:
@@ -132,6 +133,7 @@ void operand_write(OPERAND *opr)
 		break;
 	case OPR_SREG:
 #ifdef IA32_SEG
+		assert(opr->addr < 6);
 		cpu.segReg[opr->addr].val = opr->val;
 #endif
 		break;

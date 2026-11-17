@@ -137,7 +137,7 @@ cmd_handler(cmd_x)
 	}
 	/* Check the entire range before printing or reading any word. */
 	uint64_t limit = UINT64_C(1) << 32;
-#if !defined(IA32_SEG) && !defined(IA32_PAGE)
+#ifndef IA32_PAGE
 	limit = MEM_SIZE_B;
 #endif
 	if (addr >= limit || count > (limit - addr) / 4) {
@@ -170,7 +170,7 @@ cmd_handler(cmd_b)
 		printf("invalid expression: '%s'\n", args);
 		return 0;
 	}
-#if !defined(IA32_SEG) && !defined(IA32_PAGE)
+#ifndef IA32_PAGE
 	if (addr >= MEM_SIZE_B) {
 		puts("Breakpoint address out of range");
 		return 0;

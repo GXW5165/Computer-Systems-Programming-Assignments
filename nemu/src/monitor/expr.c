@@ -144,8 +144,8 @@ static uint32_t eval(int p, int q, bool execute, bool *success)
 		if (type == NEG) return 0u - value;
 		if (type == POS) return value;
 		if (type == '!') return !value;
-#if !defined(IA32_SEG) && !defined(IA32_PAGE)
-		/* PA2 uses flat RAM; reject an invalid monitor address before memcpy. */
+#ifndef IA32_PAGE
+		/* Without paging, PA's flat segments still address RAM directly. */
 		if (value > MEM_SIZE_B - 4) { *success = false; return 0; }
 #endif
 		return vaddr_read(value, SREG_DS, 4);
