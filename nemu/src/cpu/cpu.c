@@ -37,6 +37,9 @@ void init_cpu(const uint32_t init_eip)
 	cpu.gdtr.base = cpu.gdtr.limit = 0x0;
 	memset(cpu.segReg, 0, sizeof(cpu.segReg));
 #endif
+#ifdef IA32_PAGE
+	cpu.cr3.val = 0;
+#endif
 #ifdef IA32_INTR
 	cpu.idtr.base = cpu.idtr.limit = 0x0;
 	cpu.intr = 0x0;

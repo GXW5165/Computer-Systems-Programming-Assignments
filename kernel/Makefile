@@ -5,8 +5,7 @@ NEWLIBC_DIR = $(LIB_COMMON_DIR)/newlib
 CC = gcc
 CFLAGS = -std=gnu11 -m32 -fno-pie -MMD -Wall -Werror -march=i386 -fno-builtin -fno-omit-frame-pointer -fno-stack-protector -I./include -I../include -I$(NEWLIBC_DIR)/include
 ASFLAGS = -m32 -fno-pie -MMD -I./include -I../include
-LDFLAGS = -Ttext=0x30000 -m elf_i386 # before page
-#LDFLAGS = -Ttext=0xc0030000 -m elf_i386 
+LDFLAGS = -Ttext=0xc0030000 -m elf_i386
 
 CSRC = $(shell find ./src -name "*.c")
 SSRC = $(shell find ./src -name "*.S")

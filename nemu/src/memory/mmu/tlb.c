@@ -1,6 +1,5 @@
 #include "cpu/cpu.h"
 #include "memory/memory.h"
-#include "memory/mmu/page.h"
 
 #include <stdlib.h>
 
@@ -8,41 +7,6 @@
 #define mask_with_len(x) (exp2(x) - 1)
 
 #ifdef TLB_ENABLED
-
-typedef union {
-	struct
-	{
-		uint32_t pf_off : 12;
-		uint32_t pt_idx : 10;
-		uint32_t pdir_idx : 10;
-	};
-	uint32_t addr;
-} PageAddr;
-
-paddr_t page_walk(laddr_t laddr)
-{
-	PageAddr *addr = (void *)&laddr;
-	paddr_t pdir_base = cpu.cr3.val & ~PAGE_MASK;
-
-	PDE pde;
-	pde.val = paddr_read(pdir_base + addr->pdir_idx * 4, 4);
-	/*if(!pde.present) {
-		Log("eip = %x, lnaddr = %x, pdir_base = %x, pde = %x", cpu.eip, lnaddr, pdir_base, pde.val);
-		assert(0);
-	}*/
-	assert(pde.present);
-
-	paddr_t pt_base = pde.val & ~PAGE_MASK;
-	PTE pte;
-	pte.val = paddr_read(pt_base + addr->pt_idx * 4, 4);
-	/*if(!pte.present) {
-		Log("eip = %x, lnaddr = %x, pt_base = %x, pte = %x", cpu.eip, lnaddr, pt_base, pte.val);
-		assert(0);
-	}*/
-	assert(pte.present);
-
-	return pte.val;
-}
 
 typedef union {
 	struct

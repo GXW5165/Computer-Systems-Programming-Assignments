@@ -24,7 +24,7 @@ void init()
 #ifdef IA32_PAGE
 	/* We must set up kernel virtual memory first because our kernel thinks it 
 	 * is located at 0xc0030000, which is set by the linking options in Makefile.
-	 * Before setting up correct paging, no global variable can be used. */
+	 * Before enabling paging, use physical addresses for global data. */
 	init_page();
 
 	/* After paging is enabled, transform %esp to virtual address. */
@@ -33,17 +33,10 @@ void init()
 				 : "i"(KOFFSET));
 #endif
 
-/* Jump to init_cond() to continue initialization. */
-// need to plus the offset 0xc0000000 if using gcc-6, strange
-#ifdef IA32_PAGE
-	asm volatile("jmp *%0"
-				 :
-				 : "r"(init_cond + 0xc0000000));
-#else
+	/* The non-PIE build supplies the linked address of init_cond. */
 	asm volatile("jmp *%0"
 				 :
 				 : "r"(init_cond));
-#endif
 
 	/* Should never reach here. */
 	nemu_assert(0);

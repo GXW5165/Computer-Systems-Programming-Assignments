@@ -41,11 +41,46 @@ void paddr_write(paddr_t paddr, size_t len, uint32_t data)
 
 uint32_t laddr_read(laddr_t laddr, size_t len)
 {
+	assert(len == 1 || len == 2 || len == 4);
+#ifdef IA32_PAGE
+	if (cpu.cr0.pe && cpu.cr0.pg) {
+		paddr_t first = page_translate(laddr);
+		size_t first_len = PAGE_SIZE - (laddr & PAGE_MASK);
+		if (len <= first_len) return paddr_read(first, len);
+
+		// The next linear page can map to an unrelated physical frame.
+		paddr_t second = page_translate(laddr + first_len);
+		uint32_t data = 0;
+		for (size_t i = 0; i < len; i++) {
+			paddr_t addr = i < first_len ? first + i : second + (i - first_len);
+			data |= paddr_read(addr, 1) << (8 * i);
+		}
+		return data;
+	}
+#endif
 	return paddr_read(laddr, len);
 }
 
 void laddr_write(laddr_t laddr, size_t len, uint32_t data)
 {
+	assert(len == 1 || len == 2 || len == 4);
+#ifdef IA32_PAGE
+	if (cpu.cr0.pe && cpu.cr0.pg) {
+		paddr_t first = page_translate(laddr);
+		size_t first_len = PAGE_SIZE - (laddr & PAGE_MASK);
+		if (len <= first_len) {
+			paddr_write(first, len, data);
+			return;
+		}
+
+		paddr_t second = page_translate(laddr + first_len);
+		for (size_t i = 0; i < len; i++) {
+			paddr_t addr = i < first_len ? first + i : second + (i - first_len);
+			paddr_write(addr, 1, data >> (8 * i));
+		}
+		return;
+	}
+#endif
 	paddr_write(laddr, len, data);
 }
 

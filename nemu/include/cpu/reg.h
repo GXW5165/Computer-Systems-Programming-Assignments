@@ -40,6 +40,19 @@ typedef struct {
 } SegReg;
 #endif
 
+#ifdef IA32_PAGE
+typedef union {
+	struct {
+		uint32_t reserved_low : 3;
+		uint32_t page_write_through : 1;
+		uint32_t page_cache_disable : 1;
+		uint32_t reserved_high : 7;
+		uint32_t page_directory_base : 20;
+	};
+	uint32_t val;
+} CR3;
+#endif
+
 // define the structure of registers
 typedef struct
 {
@@ -107,7 +120,6 @@ typedef struct
 	uint8_t dummy_seg[142]; // make __ref_ instructions safe to use
 #endif
 #ifdef IA32_PAGE
-	// control registers, todo: define type CR3
 	CR3 cr3;
 #else
 	uint8_t dummy_page[4];

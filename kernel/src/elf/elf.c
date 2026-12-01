@@ -34,18 +34,13 @@ uint32_t loader()
 	eph = ph + elf->e_phnum;
 	for (; ph < eph; ph++)
 	{
-		if (ph->p_type == PT_LOAD)
+		if (ph->p_type == PT_LOAD && ph->p_memsz != 0)
 		{
-
-			/* Copy the file-backed part of the segment from the RAM disk. */
-			memcpy((void *)ph->p_vaddr, (uint8_t *)elf + ph->p_offset,
-				   ph->p_filesz);
-
-			/* The remaining memory (including .bss) has no bytes in the file. */
-			memset((void *)(ph->p_vaddr + ph->p_filesz), 0,
-				   ph->p_memsz - ph->p_filesz);
-
+			uint8_t *dest = (void *)ph->p_vaddr;
 #ifdef IA32_PAGE
+			/* Use the kernel mapping until the user page directory is active. */
+			dest = pa_to_va(mm_malloc(ph->p_vaddr, ph->p_memsz));
+
 			/* Record the program break for future use */
 			extern uint32_t brk;
 			uint32_t new_brk = ph->p_vaddr + ph->p_memsz - 1;
@@ -54,6 +49,9 @@ uint32_t loader()
 				brk = new_brk;
 			}
 #endif
+			memcpy(dest, (uint8_t *)elf + ph->p_offset, ph->p_filesz);
+			/* The remaining memory (including .bss) has no bytes in the file. */
+			memset(dest + ph->p_filesz, 0, ph->p_memsz - ph->p_filesz);
 		}
 	}
 

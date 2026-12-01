@@ -122,6 +122,9 @@ void operand_write(OPERAND *opr)
 #ifdef IA32_PAGE
 		case 3:
 			cpu.cr3.val = opr->val;
+#ifdef TLB_ENABLED
+			init_all_tlb();
+#endif
 			break;
 #endif
 		default:
