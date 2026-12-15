@@ -12,7 +12,8 @@
 
 make_pio_handler(audio_io_handler);
 
-void audio_start();
+void do_audio(void);
+void audio_start(void);
 void audio_stop();
 
 #endif

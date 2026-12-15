@@ -10,9 +10,12 @@ PDE *get_updir();
 void create_video_mapping()
 {
 	static PTE video_pt[NR_PTE] align_to_page;
-	get_updir()[VMEM_ADDR / PT_SIZE].val = make_pde(va_to_pa(video_pt));
+	PDE *dir = &get_updir()[VMEM_ADDR / PT_SIZE];
+	if (!(dir->val & 1))
+		dir->val = make_pde(va_to_pa(video_pt));
+	PTE *table = pa_to_va(dir->val & ~PAGE_MASK);
 	for (uint32_t addr = VMEM_ADDR; addr < VMEM_ADDR + SCR_SIZE; addr += PAGE_SIZE)
-		video_pt[(addr / PAGE_SIZE) % NR_PTE].val = make_pte(addr);
+		table[(addr / PAGE_SIZE) % NR_PTE].val = make_pte(addr);
 }
 
 void video_mapping_write_test()

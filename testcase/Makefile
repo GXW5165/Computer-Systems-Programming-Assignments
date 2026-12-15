@@ -15,40 +15,40 @@ CFILES := $(shell find src/ -name "*.c")
 SOBJS := $(SFILES:.S=.o)
 COBJS := $(CFILES:.c=.o)
 
-SBINS := $(SFILES:.S=)
-CBINS := $(CFILES:.c=)
+BINS := $(patsubst src/%.o,bin/%,$(SOBJS) $(COBJS))
+OBJS := $(SOBJS) $(COBJS) src/start.o
 
-testcase: $(SBINS) $(CBINS)
+testcase: $(BINS) $(addsuffix .img,$(BINS))
 
-$(SOBJS) $(COBJS) src/start.o: Makefile
-$(SBINS) $(CBINS): src/start.o ../libs/newlib/libc.a | bin
-
+$(OBJS): Makefile
 bin:
 	mkdir -p $@
 
-%.o: %.c
+src/%.o: src/%.c
 	$(CC) $(CFLAGS) -c -o $@ $<
 
-%.o: %.S
+src/%.o: src/%.S
 	$(CC) $(CFLAGS) -c -o $@ $<
-
-%: %.o
-	$(LD) $(LDFLAGS) -o $@ src/start.o $< ../libs/newlib/libc.a
-	objcopy --remove-section .note.gnu.property $@
-	cp $@ $(addprefix bin/,$(notdir $@))
-	objcopy -S -O binary -B i386 $(addprefix bin/,$(notdir $@)) $(addprefix bin/,$(notdir $@)).img
 
 src/start.o: start.S
-	$(CC) $(CFLAGS) -c -o src/start.o start.S	
+	$(CC) $(CFLAGS) -c -o $@ $<
 
--include $(SOBJS:.o=.d) $(COBJS:.o=.d) src/start.d
+# Kernel loads a paged ELF. Bare-metal execution needs matching physical symbols.
+bin/mov bin/mov-cmp: private EXTRA_LDFLAGS := -T mov-scratch.ld
+bin/mov bin/mov-cmp: mov-scratch.ld
+$(BINS): bin/%: src/%.o src/start.o ../libs/newlib/libc.a Makefile | bin
+	$(LD) $(LDFLAGS) $(EXTRA_LDFLAGS) -o $@ src/start.o src/$(@F).o ../libs/newlib/libc.a
+	objcopy --remove-section .note.gnu.property $@
+
+bin/%.flat: src/%.o src/start.o ../libs/newlib/libc.a Makefile | bin
+	$(LD) $(LDFLAGS) -Ttext=0x30000 -o $@ src/start.o $< ../libs/newlib/libc.a
+
+.SECONDARY: $(addsuffix .flat,$(BINS))
+bin/%.img: bin/%.flat
+	objcopy -S -O binary --remove-section .note.gnu.property $< $@
+
+-include $(OBJS:.o=.d)
 
 clean:
-	-rm -f $(SOBJS) $(SOBJS:.o=.d) src/start.o src/start.d
-	-rm -f $(COBJS) $(COBJS:.o=.d)
-	-rm -f $(SBINS) 
-	-rm -f $(CBINS)
-	-rm -f -r bin/
-	mkdir bin/
-	
-	
+	rm -f $(OBJS) $(OBJS:.o=.d)
+	rm -rf bin

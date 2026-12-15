@@ -57,7 +57,9 @@ uint32_t mmio_read(uint32_t addr, size_t len, int map_NO)
 {
 	assert(len == 1 || len == 2 || len == 4);
 	MMIO_t *map = &maps[map_NO];
-	uint32_t data = *(uint32_t *)(map->mmio_space + (addr - map->low)) & (~0u >> ((4 - len) << 3));
+	assert(addr >= map->low && addr <= map->high && len <= map->high - addr + 1);
+	uint32_t data = 0;
+	memcpy(&data, map->mmio_space + (addr - map->low), len);
 	map->callback(addr, len, false);
 	return data;
 }
@@ -66,7 +68,7 @@ void mmio_write(uint32_t addr, size_t len, uint32_t data, int map_NO)
 {
 	assert(len == 1 || len == 2 || len == 4);
 	MMIO_t *map = &maps[map_NO];
-	uint32_t mask = (~0u >> ((4 - len) << 3));
-	memcpy_with_mask(map->mmio_space + (addr - map->low), &data, len, (void *)&mask);
-	maps[map_NO].callback(addr, len, true);
+	assert(addr >= map->low && addr <= map->high && len <= map->high - addr + 1);
+	memcpy(map->mmio_space + (addr - map->low), &data, len);
+	map->callback(addr, len, true);
 }

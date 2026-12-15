@@ -51,6 +51,7 @@ typedef union PageTableEntry {
 } PTE;
 
 paddr_t page_translate(laddr_t laddr);
+bool try_page_walk(laddr_t laddr, uint32_t *entry);
 paddr_t page_walk(laddr_t laddr);
 
 #endif

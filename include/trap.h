@@ -16,11 +16,6 @@
 				 :            \
 				 : "a"(1))
 
-#define CHECK_POINT           \
-	asm volatile(".byte 0x82" \
-				 :            \
-				 : "a"(110))
-
 #define nemu_assert(cond) \
 	do                    \
 	{                     \
@@ -39,10 +34,6 @@
 
 #define HIT_BAD_TRAP \
 	movl $1, % eax;  \
-	.byte 0x82
-
-#define CHECK_POINT   \
-	movl $110, % eax; \
 	.byte 0x82
 
 #define nemu_assert(reg, val)   \

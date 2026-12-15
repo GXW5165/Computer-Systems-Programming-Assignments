@@ -10,12 +10,14 @@ uint8_t hw_mem[MEM_SIZE_B];
 uint32_t hw_mem_read(paddr_t paddr, size_t len)
 {
 	uint32_t ret = 0;
+	assert(len <= sizeof(ret) && paddr <= MEM_SIZE_B - len);
 	memcpy(&ret, hw_mem + paddr, len);
 	return ret;
 }
 
 void hw_mem_write(paddr_t paddr, size_t len, uint32_t data)
 {
+	assert(len <= sizeof(data) && paddr <= MEM_SIZE_B - len);
 	memcpy(hw_mem + paddr, &data, len);
 }
 
@@ -90,6 +92,26 @@ void laddr_write(laddr_t laddr, size_t len, uint32_t data)
 	}
 #endif
 	paddr_write(laddr, len, data);
+}
+
+// A bad debugger expression must not terminate the running guest.
+bool monitor_read_word(vaddr_t addr, uint32_t *value)
+{
+	if (addr > UINT32_MAX - 3) return false;
+#ifdef IA32_SEG
+	if (cpu.cr0.pe) addr = segment_translate(addr, SREG_DS);
+#endif
+	if (addr > UINT32_MAX - 3) return false;
+#ifdef IA32_PAGE
+	if (cpu.cr0.pe && cpu.cr0.pg) {
+		uint32_t entry;
+		if (!try_page_walk(addr, &entry) || !try_page_walk(addr + 3, &entry))
+			return false;
+	} else
+#endif
+	if (addr > MEM_SIZE_B - 4) return false;
+	*value = laddr_read(addr, 4);
+	return true;
 }
 
 uint32_t vaddr_read(vaddr_t vaddr, uint8_t sreg, size_t len)

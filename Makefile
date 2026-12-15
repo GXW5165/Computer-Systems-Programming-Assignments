@@ -27,7 +27,21 @@ clean:
 ALU_TESTS := add adc sub sbb and or xor shl shr sal sar mul div imul idiv
 FPU_TESTS := add sub mul div
 
-test: test_pa-1
+# Non-interactive regression suite. Individual PA targets remain available.
+.PHONY: check check-monitor typing credits pal
+test: check
+check: test_pa-1 test_pa-2-1 check-kernel check-monitor
+
+.PHONY: check-kernel
+check-kernel: all
+	python3 scripts/check.py --kernel $(KERNEL_TESTS) hello-inline
+
+check-monitor: all
+	python3 scripts/check.py --monitor
+
+typing credits pal: all
+	$(MAKE) -C game GAME=$(if $(filter pal,$@),nemu-pal,$@)
+	./nemu/nemu --test-game --kernel --autorun
 
 test_pa-1: nemu
 	./nemu/nemu --test-reg
@@ -53,7 +67,7 @@ PAGING_TESTS := mov-c mov-jcc add add-longlong if-else fib bubble-sort \
  test-float
 
 test_pa-2-1: all
-	@set -e; for name in $(PA2_TESTS); do ./nemu/nemu --autorun --testcase $$name; done
+	python3 scripts/check.py $(PA2_TESTS)
 
 test_pa-2-2 test_pa-3-1 test_pa-3-2: test_batch-2-2-mute
 
@@ -64,16 +78,16 @@ test_pa-2-3: all
 test_pa-3-3: test_batch-3-3-mute
 
 test_pa-4-1: test_batch-3-3-mute
-	./nemu/nemu --autorun --testcase hello-inline --kernel
+	python3 scripts/check.py --kernel hello-inline
 
 test_pa-4-2: test_pa-4-1
 	./nemu/nemu --autorun --testcase echo --kernel
 
 test_pa-4-3: all game
-	./nemu/nemu --test-game local --kernel --autorun
+	./nemu/nemu --test-game --kernel --autorun
 
 test_batch-2-2-mute: all
-	@set -e; for name in $(KERNEL_TESTS); do ./nemu/nemu --autorun --testcase $$name --kernel; done
+	python3 scripts/check.py --kernel $(KERNEL_TESTS)
 
 test_batch-3-3-mute: all
-	@set -e; for name in $(PAGING_TESTS); do ./nemu/nemu --autorun --testcase $$name --kernel; done
+	python3 scripts/check.py --kernel $(PAGING_TESTS)

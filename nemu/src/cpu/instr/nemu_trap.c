@@ -1,6 +1,6 @@
 #include "cpu/instr.h"
 #include <stdio.h>
-#include <scoring.h>
+
 
 make_instr_func(nemu_trap)
 {
@@ -14,17 +14,10 @@ make_instr_func(nemu_trap)
 			putchar((char)vaddr_read(cpu.ecx + i, SREG_DS, 1));
 		}
 		break;
-	case 110:
-		score_trap();
-		break;
 	default:
 		printf("nemu: HIT %s TRAP at eip = 0x%08x\n", (cpu.eax == 0 ? "\e[0;32mGOOD\e[0m" : "\e[0;31mBAD\e[0m"), eip);
-		if (get_ref())
-		{
-			printf("\e[0;31mYou have used reference implementation, DO NOT submit this version.\e[0m\n");
-		}
+		trap_failed = cpu.eax != 0;
 		nemu_state = NEMU_STOP;
-		score_trap();
 		break;
 	}
 	return 1;

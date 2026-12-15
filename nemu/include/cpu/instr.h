@@ -9,7 +9,6 @@
 #include "cpu/instr_helper.h"
 #include "memory/memory.h"
 #include <stdio.h>
-#include <cpu-ref/instr_ref.h>
 
 
 extern uint8_t data_size;

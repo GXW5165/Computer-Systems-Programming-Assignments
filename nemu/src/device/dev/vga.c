@@ -24,13 +24,14 @@ enum {Horizontal_Total_Register, End_Horizontal_Display_Register,
 
 //static uint8_t *vga_dac_port_base;
 //static uint8_t *vga_crtc_port_base;
-static uint8_t vga_crtc_regs[19];
+static uint8_t vga_crtc_regs[256];
 
 #define CTR_ROW 200
 #define CTR_COL 320
 
 static void *vmem_base;
 bool vmem_dirty = false;
+static bool palette_dirty;
 bool line_dirty[CTR_ROW];
 
 void vga_vmem_io_handler(uint32_t addr, size_t len, bool is_write)
@@ -76,6 +77,14 @@ void do_update_screen_graphic_mode()
 
 void update_screen()
 {
+	if (palette_dirty)
+	{
+		SDL_SetPalette(real_screen, SDL_LOGPAL | SDL_PHYSPAL, (void *)palette, 0, 256);
+		SDL_SetPalette(screen, SDL_LOGPAL, (void *)palette, 0, 256);
+		palette_dirty = false;
+		memset(line_dirty, true, sizeof(line_dirty));
+		vmem_dirty = true;
+	}
 	if (vmem_dirty)
 	{
 		//printf("update\n");
@@ -87,24 +96,21 @@ void update_screen()
 
 make_pio_handler(vga_dac_io_handler)
 {
-	static uint8_t *color_ptr;
+	static uint8_t index, component;
 	if (port == VGA_DAC_WRITE_INDEX && is_write)
 	{
-		// color_ptr = (void *)&palette[ vga_dac_port_base[0] ];
-		color_ptr = (void *)&palette[read_io_port(port, 1)];
+		index = read_io_port(port, 1);
+		component = 0;
 	}
 	else if (port == VGA_DAC_DATA && is_write)
 	{
-		//*color_ptr++ = vga_dac_port_base[1] << 2;
-		*color_ptr++ = (uint8_t)(read_io_port(port, 1) << 2);
-		if ((((void *)color_ptr - (void *)&screen->format->palette->colors) & 0x3) == 3)
+		uint8_t *rgb = (uint8_t *)&palette[index];
+		rgb[component++] = read_io_port(port, 1) << 2;
+		if (component == 3)
 		{
-			color_ptr++;
-			if ((void *)color_ptr == (void *)&palette[256])
-			{
-				SDL_SetPalette(real_screen, SDL_LOGPAL | SDL_PHYSPAL, (void *)&palette, 0, 256);
-				SDL_SetPalette(screen, SDL_LOGPAL, (void *)&palette, 0, 256);
-			}
+			component = 0;
+			palette_dirty = true;
+			index++;
 		}
 	}
 }

@@ -124,7 +124,7 @@ typedef struct
 	// control register 0
 	CR0 cr0;
 #else
-	uint8_t dummy_seg[142]; // make __ref_ instructions safe to use
+	uint8_t dummy_seg[142];
 #endif
 #ifdef IA32_PAGE
 	CR3 cr3;

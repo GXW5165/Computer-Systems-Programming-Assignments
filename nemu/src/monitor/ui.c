@@ -136,16 +136,22 @@ cmd_handler(cmd_x)
 		return 0;
 	}
 	/* Check the entire range before printing or reading any word. */
-	uint64_t limit = UINT64_C(1) << 32;
-#ifndef IA32_PAGE
-	limit = MEM_SIZE_B;
+	uint64_t limit = MEM_SIZE_B;
+#ifdef IA32_PAGE
+	if (cpu.cr0.pe && cpu.cr0.pg) limit = UINT64_C(1) << 32;
 #endif
 	if (addr >= limit || count > (limit - addr) / 4) {
 		puts("Memory scan out of range");
 		return 0;
 	}
-	for (unsigned long i = 0; i < count; i++, addr += 4)
-		printf("0x%08x: 0x%08x\n", addr, vaddr_read(addr, SREG_DS, 4));
+	for (unsigned long i = 0; i < count; i++, addr += 4) {
+		uint32_t word;
+		if (!monitor_read_word(addr, &word)) {
+			printf("Unmapped address: 0x%08x\n", addr);
+			break;
+		}
+		printf("0x%08x: 0x%08x\n", addr, word);
+	}
 	return 0;
 x_error:
 	puts("Command format: \"x N EXPR\" (N must be positive)");
@@ -218,7 +224,7 @@ cmd_handler(cmd_d)
 		char c;
 		while (1)
 		{
-			printf("Deleta all breakpoints? (y or n)");
+			printf("Delete all breakpoints? (y or n)");
 			if (scanf(" %c", &c) != 1)
 				return 0;
 			switch (c)
@@ -264,7 +270,6 @@ static struct
 	{"d", "Delete breakpoint(s).", cmd_d},
 	{"exit", "Exit NEMU", cmd_q},
 
-	/* TODO: Add more commands */
 	{"si", "Single Step Execution", cmd_si},
 	{"info", "Print register and watch point info", cmd_info},
 

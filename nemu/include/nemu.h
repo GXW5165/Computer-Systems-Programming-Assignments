@@ -27,6 +27,7 @@ typedef uint32_t vaddr_t;
 
 typedef uint16_t ioaddr_t;
 
+extern bool trap_failed;
 extern bool verbose;
 extern bool is_nemu_hlt;
 
@@ -58,8 +59,8 @@ inline static uint64_t get_current_time_ms()
 {
 	uint64_t ret = 0;
 	struct timespec temp_time;
-	clock_gettime(CLOCK_REALTIME, &temp_time);
-	ret = temp_time.tv_sec * 1000 + temp_time.tv_nsec / 1000000;
+	clock_gettime(CLOCK_MONOTONIC, &temp_time);
+	ret = (uint64_t)temp_time.tv_sec * 1000 + temp_time.tv_nsec / 1000000;
 	return ret;
 }
 

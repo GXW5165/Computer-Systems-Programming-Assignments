@@ -7,8 +7,7 @@
 #include "memory/mmu/segment.h"
 #include "memory/mmu/page.h"
 
-// 1MB memory
-#define MEM_SIZE_B 128 * 1024 * 1024
+#define MEM_SIZE_B (128u * 1024 * 1024)
 
 extern uint8_t hw_mem[];
 extern uint64_t hw_mem_access_time;
@@ -31,7 +30,7 @@ uint32_t laddr_read(laddr_t laddr, size_t len);
 // write data to memory with linear address and size of bytes
 void laddr_write(laddr_t laddr, size_t len, uint32_t data);
 
-// read memory with virtual address and size of bytes
+bool monitor_read_word(vaddr_t addr, uint32_t *value);
 uint32_t vaddr_read(vaddr_t vaddr, uint8_t sreg, size_t len);
 
 // write data to memory with virtual address and size of bytes

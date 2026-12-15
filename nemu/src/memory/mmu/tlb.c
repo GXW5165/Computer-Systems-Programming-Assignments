@@ -32,15 +32,11 @@ static TLB tlb;
 bool tlb_query(TLB *t, laddr_t lnaddr, int *idx)
 {
 	uint32_t key = (lnaddr & ~PAGE_MASK) | 0x1;
-	int i;
-
-	asm("cld; repne scasl"
-		: "=c"(i)
-		: "a"(key), "D"(t->key), "c"(t->size + 1));
-	*idx = t->size - i;
-	if (*idx < t->size)
-	{
-		return true;
+	for (int i = 0; i < t->size; i++) {
+		if (t->key[i].val == key) {
+			*idx = i;
+			return true;
+		}
 	}
 
 	/* TLB miss */

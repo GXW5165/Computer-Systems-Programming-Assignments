@@ -4,6 +4,7 @@
 #include "device/timer.h"
 #include "device/keyboard.h"
 #include <SDL/SDL.h>
+#include <stdlib.h>
 
 #if defined(HAS_DEVICE_TIMER) || defined(HAS_DEVICE_VGA) || defined(HAS_DEVICE_KEYBOARD) || defined(HAS_DEVICE_AUDIO)
 
@@ -21,21 +22,22 @@ static bool initialized = false;
 #if defined(HAS_DEVICE_VGA) || defined(HAS_DEVICE_KEYBOARD)
 static void init_sdl_window()
 {
+	Uint32 flags = SDL_INIT_TIMER | SDL_INIT_VIDEO | SDL_INIT_NOPARACHUTE;
 #ifdef HAS_DEVICE_AUDIO
-
-#ifndef PA_ONLINE
-	int ret = SDL_Init(SDL_INIT_AUDIO | SDL_INIT_TIMER | SDL_INIT_VIDEO | SDL_INIT_NOPARACHUTE); // when using local SDL for audio playback
-#else
-	int ret = SDL_Init(SDL_INIT_TIMER | SDL_INIT_VIDEO | SDL_INIT_NOPARACHUTE);
+	flags |= SDL_INIT_AUDIO;
 #endif
-
-#else
-	int ret = SDL_Init(SDL_INIT_TIMER | SDL_INIT_VIDEO | SDL_INIT_NOPARACHUTE);
-#endif
-	fflush(stdout);
-	assert(ret == 0);
+	if (SDL_Init(flags) < 0)
+	{
+		fprintf(stderr, "SDL initialization failed: %s\n", SDL_GetError());
+		exit(EXIT_FAILURE);
+	}
 	real_screen = SDL_SetVideoMode(640, 400, 8,
 								   SDL_HWSURFACE | SDL_HWPALETTE | SDL_HWACCEL | SDL_ASYNCBLIT);
+	if (!real_screen)
+	{
+		fprintf(stderr, "SDL video mode failed: %s\n", SDL_GetError());
+		exit(EXIT_FAILURE);
+	}
 
 #ifdef HAS_DEVICE_VGA
 	screen = SDL_CreateRGBSurface(SDL_SWSURFACE, 640, 400, 8,
@@ -99,6 +101,9 @@ void do_devices()
 #endif
 #ifdef HAS_DEVICE_VGA
 	do_vga();
+#endif
+#ifdef HAS_DEVICE_AUDIO
+	do_audio();
 #endif
 }
 

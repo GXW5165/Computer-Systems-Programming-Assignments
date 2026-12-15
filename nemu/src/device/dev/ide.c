@@ -1,4 +1,5 @@
 #include "nemu.h"
+#include <stdlib.h>
 #include "device/ide.h"
 #include "device/i8259_pic.h"
 
@@ -12,7 +13,7 @@ static FILE *disk_fp;
 // init the hard disk by loading the file into it
 void init_ide(const char *file_to_load)
 {
-	disk_fp = fopen(file_to_load, "rb");
+	disk_fp = fopen(file_to_load, "r+b");
 	assert(disk_fp != 0);
 	disk_idx = 0;
 	write_io_port(IDE_PORT_BASE + 7, 1, 0x40);
@@ -29,12 +30,12 @@ make_pio_handler(handler_ide)
 			/* write 4 bytes data to disk */
 			assert(ide_write);
 			buf = read_io_port(IDE_PORT_BASE, 4);
-			fwrite(&buf, 4, 1, disk_fp);
+			if (fwrite(&buf, 4, 1, disk_fp) != 1) { perror("IDE write"); abort(); }
 
 			byte_cnt += 4;
 			if (byte_cnt == 512)
 			{
-				/* finish */
+				if (fflush(disk_fp)) { perror("IDE flush"); abort(); }
 				write_io_port(IDE_PORT_BASE + 7, 1, 0x40);
 			}
 		}

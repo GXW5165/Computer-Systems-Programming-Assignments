@@ -3,7 +3,6 @@
 
 #include "cpu/cpu.h"
 #include "cpu/reg_fpu.h"
-#include <cpu-ref/fpu_ref.h>
 
 extern FPU fpu;
 extern CPU_STATE cpu;

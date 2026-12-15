@@ -9,7 +9,6 @@
 #include <assert.h>
 #include <stdlib.h>
 #include <time.h>
-#include <scoring.h>
 
 typedef union {
 	struct {
@@ -120,7 +119,6 @@ void alu_test_add() {
 		{internel_alu_test_CPSZO(alu_add, 8 , "addb %%cl, %%al;")}
 	}
 	printf("alu_test_add()  \e[0;32mpass\e[0m\n");
-	if( get_ref() ) printf("\e[0;31mYou have used reference implementations, DO NOT submit this version!\e[0m\n");
 }
 
 void alu_test_adc() {
@@ -166,7 +164,6 @@ void alu_test_adc() {
 	}
 
 	printf("alu_test_adc()  \e[0;32mpass\e[0m\n");
-	if( get_ref() ) printf("\e[0;31mYou have used reference implementations, DO NOT submit this version!\e[0m\n");
 }
 
 void alu_test_sub() {
@@ -194,7 +191,6 @@ void alu_test_sub() {
 	}
 
 	printf("alu_test_sub()  \e[0;32mpass\e[0m\n");
-	if( get_ref() ) printf("\e[0;31mYou have used reference implementations, DO NOT submit this version!\e[0m\n");
 }
 
 void alu_test_sbb() {
@@ -240,7 +236,6 @@ void alu_test_sbb() {
 	}
 
 	printf("alu_test_sbb()  \e[0;32mpass\e[0m\n");
-	if( get_ref() ) printf("\e[0;31mYou have used reference implementations, DO NOT submit this version!\e[0m\n");
 }
 
 
@@ -270,7 +265,6 @@ void alu_test_and() {
 	}
 
 	printf("alu_test_and()  \e[0;32mpass\e[0m\n");
-	if( get_ref() ) printf("\e[0;31mYou have used reference implementations, DO NOT submit this version!\e[0m\n");
 }
 
 void alu_test_or() {
@@ -299,7 +293,6 @@ void alu_test_or() {
 	}
 	
 	printf("alu_test_or()   \e[0;32mpass\e[0m\n");
-	if( get_ref() ) printf("\e[0;31mYou have used reference implementations, DO NOT submit this version!\e[0m\n");
 }
 
 void alu_test_xor() {
@@ -327,7 +320,6 @@ void alu_test_xor() {
 	}
 
 	printf("alu_test_xor()  \e[0;32mpass\e[0m\n");
-	if( get_ref() ) printf("\e[0;31mYou have used reference implementations, DO NOT submit this version!\e[0m\n");
 }
 
 void alu_test_shl() {
@@ -359,7 +351,6 @@ void alu_test_shl() {
 	}
 
 	printf("alu_test_shl()  \e[0;32mpass\e[0m\n");
-	if( get_ref() ) printf("\e[0;31mYou have used reference implementations, DO NOT submit this version!\e[0m\n");
 }
 
 void alu_test_shr() {
@@ -390,7 +381,6 @@ void alu_test_shr() {
 		}
 	}
 	printf("alu_test_shr()  \e[0;32mpass\e[0m\n");
-	if( get_ref() ) printf("\e[0;31mYou have used reference implementations, DO NOT submit this version!\e[0m\n");
 }
 
 void alu_test_sal() {
@@ -422,7 +412,6 @@ void alu_test_sal() {
 	}
 
 	printf("alu_test_sal()  \e[0;32mpass\e[0m\n");
-	if( get_ref() ) printf("\e[0;31mYou have used reference implementations, DO NOT submit this version!\e[0m\n");
 }
 
 void alu_test_sar() {
@@ -453,7 +442,6 @@ void alu_test_sar() {
 		}
 	}
 	printf("alu_test_sar()  \e[0;32mpass\e[0m\n");
-	if( get_ref() ) printf("\e[0;31mYou have used reference implementations, DO NOT submit this version!\e[0m\n");
 }
 
 void alu_test_imul() {
@@ -564,7 +552,6 @@ void alu_test_imul() {
 	}
 
 	printf("alu_test_imul() \e[0;32mpass\e[0m\n");
-	if( get_ref() ) printf("\e[0;31mYou have used reference implementations, DO NOT submit this version!\e[0m\n");
 }
 
 void alu_test_mul() {
@@ -694,7 +681,6 @@ void alu_test_mul() {
 	}
 
 	printf("alu_test_mul()  \e[0;32mpass\e[0m\n");
-	if( get_ref() ) printf("\e[0;31mYou have used reference implementations, DO NOT submit this version!\e[0m\n");
 }
 
 void alu_test_idiv() {
@@ -733,7 +719,6 @@ void alu_test_idiv() {
 	}
 
 	printf("alu_test_idiv() \e[0;32mpass\e[0m\n");
-	if( get_ref() ) printf("\e[0;31mYou have used reference implementations, DO NOT submit this version!\e[0m\n");
 }
 
 void alu_test_div() {
@@ -773,5 +758,4 @@ void alu_test_div() {
 	}
 
 	printf("alu_test_div()  \e[0;32mpass\e[0m\n");
-	if( get_ref() ) printf("\e[0;31mYou have used reference implementations, DO NOT submit this version!\e[0m\n");
 }

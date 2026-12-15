@@ -9,9 +9,6 @@
 *.obj
 *.elf
 *.img
-scripts/score_testcases/
-!kernel/src/memory/mm_malloc.o
-#!scripts/score_testcases/30000/*.img
 
 # Linker output
 *.ilk
@@ -41,11 +38,7 @@ scripts/score_testcases/
 nemu/nemu
 kernel/kernel
 game/game
-testcase/objdump4nemu-i386
 testcase/bin/
-testcase/src/*
-!testcase/src/*.c
-!testcase/src/*.S
 game/data/
 *.wav
 *.rpg
@@ -61,7 +54,6 @@ game/data/
 *.su
 *.idb
 *.pdb
-scripts/.single_exec_res
 
 # Platform-only packages and submission helpers are not part of local builds.
 /submit/
@@ -75,3 +67,13 @@ modules.order
 Module.symvers
 Mkfile.old
 dkms.conf
+# Private local files and generated crash dumps
+.env
+.env.*
+*.pem
+core
+core.*
+Makefile.git
+/scripts/.single_exec_res
+/scripts/score_testcases/
+/testcase/objdump4nemu-i386

@@ -2,6 +2,9 @@ LIB_COMMON_DIR = ../libs
 NEWLIBC_DIR = $(LIB_COMMON_DIR)/newlib
 
 GAME ?= credits
+ifeq ($(filter $(GAME),typing credits nemu-pal),)
+$(error GAME must be typing, credits or nemu-pal)
+endif
 # Override with GAME=typing or GAME=nemu-pal.
 
 # Match the fixed offsets in kernel/src/fs/fs.c regardless of host locale.
@@ -27,9 +30,10 @@ OBJS = $(CFILES:.c=.o)
 NEWLIBC = $(NEWLIBC_DIR)/libc.a
 
 .PHONY: game
-game: $(OBJS) $(DATA)
+game: $(OBJS) $(DATA) $(NEWLIBC)
 	ld $(LDFLAGS) -e game_init -o game $(OBJS) $(NEWLIBC)
-	dd if=/dev/null of=game seek=2048
+	@test "$$(stat -c %s game)" -le 1048576 || { echo "Game exceeds the 1 MiB program region"; exit 1; }
+	truncate -s 1M game
 	$(if $(DATA),cat $(DATA) >> game)
 	# IDE reads full sectors, even at the end of the last resource.
 	truncate -s %512 game

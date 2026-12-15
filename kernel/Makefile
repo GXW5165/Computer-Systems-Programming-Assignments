@@ -12,13 +12,12 @@ SSRC = $(shell find ./src -name "*.S")
 
 OBJS = $(SSRC:.S=.o) $(CSRC:.c=.o)
 START_OBJ = start/start.o
-MM_MALLOC_OBJ = src/memory/mm_malloc.o 
 ALL_OBJS = $(OBJS) $(START_OBJ) 
 
 NEWLIBC = $(NEWLIBC_DIR)/libc.a
 
-kernel: $(ALL_OBJS) ../include/config.h Makefile
-	ld $(LDFLAGS) -e start -o kernel $(START_OBJ) $(OBJS) $(MM_MALLOC_OBJ) $(NEWLIBC)
+kernel: $(ALL_OBJS) $(NEWLIBC) ../include/config.h Makefile
+	ld $(LDFLAGS) -e start -o kernel $(START_OBJ) $(OBJS) $(NEWLIBC)
 	objcopy --remove-section .note.gnu.property kernel
 	objcopy -S -O binary kernel kernel.img
 

@@ -60,147 +60,92 @@ static uint32_t sub_with_borrow(uint32_t src, uint32_t dest, uint32_t borrow,
 
 uint32_t alu_add(uint32_t src, uint32_t dest, size_t data_size)
 {
-#ifdef NEMU_REF_ALU
-	return __ref_alu_add(src, dest, data_size);
-#else
 	return add_with_carry(src, dest, 0, data_size);
-#endif
 }
 
 uint32_t alu_adc(uint32_t src, uint32_t dest, size_t data_size)
 {
-#ifdef NEMU_REF_ALU
-	return __ref_alu_adc(src, dest, data_size);
-#else
 	return add_with_carry(src, dest, cpu.eflags.CF, data_size);
-#endif
 }
 
 uint32_t alu_sub(uint32_t src, uint32_t dest, size_t data_size)
 {
-#ifdef NEMU_REF_ALU
-	return __ref_alu_sub(src, dest, data_size);
-#else
 	return sub_with_borrow(src, dest, 0, data_size);
-#endif
 }
 
 uint32_t alu_sbb(uint32_t src, uint32_t dest, size_t data_size)
 {
-#ifdef NEMU_REF_ALU
-	return __ref_alu_sbb(src, dest, data_size);
-#else
 	return sub_with_borrow(src, dest, cpu.eflags.CF, data_size);
-#endif
 }
 
 uint64_t alu_mul(uint32_t src, uint32_t dest, size_t data_size)
 {
-#ifdef NEMU_REF_ALU
-	return __ref_alu_mul(src, dest, data_size);
-#else
 	uint64_t product = (uint64_t)low_data(src, data_size) * low_data(dest, data_size);
 	cpu.eflags.CF = cpu.eflags.OF = (product >> data_size) != 0;
 	return product;
-#endif
 }
 
 int64_t alu_imul(int32_t src, int32_t dest, size_t data_size)
 {
-#ifdef NEMU_REF_ALU
-	return __ref_alu_imul(src, dest, data_size);
-#else
 	int64_t a = (int32_t)sign_ext((uint32_t)src, data_size);
 	int64_t b = (int32_t)sign_ext((uint32_t)dest, data_size);
 	return a * b;
-#endif
 }
 
 // need to implement alu_mod before testing
 uint32_t alu_div(uint64_t src, uint64_t dest, size_t data_size)
 {
-#ifdef NEMU_REF_ALU
-	return __ref_alu_div(src, dest, data_size);
-#else
 	uint64_t divisor = low_data(src, data_size);
 	assert(divisor != 0);
 	return dest / divisor;
-#endif
 }
 
 // need to implement alu_imod before testing
 int32_t alu_idiv(int64_t src, int64_t dest, size_t data_size)
 {
-#ifdef NEMU_REF_ALU
-	return __ref_alu_idiv(src, dest, data_size);
-#else
 	int64_t divisor = (int32_t)sign_ext((uint32_t)src, data_size);
 	assert(divisor != 0);
 	return dest / divisor;
-#endif
 }
 
 uint32_t alu_mod(uint64_t src, uint64_t dest)
 {
-#ifdef NEMU_REF_ALU
-	return __ref_alu_mod(src, dest);
-#else
 	assert(src != 0);
 	return dest % src;
-#endif
 }
 
 int32_t alu_imod(int64_t src, int64_t dest)
 {
-#ifdef NEMU_REF_ALU
-	return __ref_alu_imod(src, dest);
-#else
 	assert(src != 0);
 	return dest % src;
-#endif
 }
 
 uint32_t alu_and(uint32_t src, uint32_t dest, size_t data_size)
 {
-#ifdef NEMU_REF_ALU
-	return __ref_alu_and(src, dest, data_size);
-#else
 	uint32_t result = low_data(src, data_size) & low_data(dest, data_size);
 	cpu.eflags.CF = cpu.eflags.OF = 0;
 	set_PSZ(result, data_size);
 	return result;
-#endif
 }
 
 uint32_t alu_xor(uint32_t src, uint32_t dest, size_t data_size)
 {
-#ifdef NEMU_REF_ALU
-	return __ref_alu_xor(src, dest, data_size);
-#else
 	uint32_t result = low_data(src, data_size) ^ low_data(dest, data_size);
 	cpu.eflags.CF = cpu.eflags.OF = 0;
 	set_PSZ(result, data_size);
 	return result;
-#endif
 }
 
 uint32_t alu_or(uint32_t src, uint32_t dest, size_t data_size)
 {
-#ifdef NEMU_REF_ALU
-	return __ref_alu_or(src, dest, data_size);
-#else
 	uint32_t result = low_data(src, data_size) | low_data(dest, data_size);
 	cpu.eflags.CF = cpu.eflags.OF = 0;
 	set_PSZ(result, data_size);
 	return result;
-#endif
 }
 
 uint32_t alu_shl(uint32_t src, uint32_t dest, size_t data_size)
 {
-#ifdef NEMU_REF_ALU
-	return __ref_alu_shl(src, dest, data_size);
-#else
 	uint32_t count = src & 0x1f;
 	uint32_t value = low_data(dest, data_size);
 	uint32_t result;
@@ -214,14 +159,10 @@ uint32_t alu_shl(uint32_t src, uint32_t dest, size_t data_size)
 	}
 	set_PSZ(result, data_size);
 	return result;
-#endif
 }
 
 uint32_t alu_shr(uint32_t src, uint32_t dest, size_t data_size)
 {
-#ifdef NEMU_REF_ALU
-	return __ref_alu_shr(src, dest, data_size);
-#else
 	uint32_t count = src & 0x1f;
 	uint32_t value = low_data(dest, data_size);
 	uint32_t result;
@@ -235,14 +176,10 @@ uint32_t alu_shr(uint32_t src, uint32_t dest, size_t data_size)
 	}
 	set_PSZ(result, data_size);
 	return result;
-#endif
 }
 
 uint32_t alu_sar(uint32_t src, uint32_t dest, size_t data_size)
 {
-#ifdef NEMU_REF_ALU
-	return __ref_alu_sar(src, dest, data_size);
-#else
 	uint32_t count = src & 0x1f;
 	uint32_t value = low_data(dest, data_size);
 	uint32_t result;
@@ -256,14 +193,9 @@ uint32_t alu_sar(uint32_t src, uint32_t dest, size_t data_size)
 	}
 	set_PSZ(result, data_size);
 	return result;
-#endif
 }
 
 uint32_t alu_sal(uint32_t src, uint32_t dest, size_t data_size)
 {
-#ifdef NEMU_REF_ALU
-	return __ref_alu_sal(src, dest, data_size);
-#else
 	return alu_shl(src, dest, data_size);
-#endif
 }
