@@ -17,12 +17,13 @@ uint32_t get_ucr3();
 uint32_t loader()
 {
 	Elf32_Ehdr *elf;
-	Elf32_Phdr *ph, *eph;
+	Elf32_Phdr *ph;
 
 #ifdef HAS_DEVICE_IDE
-	uint8_t buf[4096];
-	ide_read(buf, ELF_OFFSET_IN_DISK, 4096);
-	elf = (void *)buf;
+	Elf32_Ehdr header;
+	Elf32_Phdr segment;
+	ide_read((uint8_t *)&header, ELF_OFFSET_IN_DISK, sizeof(header));
+	elf = &header;
 	Log("ELF loading from hard disk.");
 #else
 	elf = (void *)0x0;
@@ -30,10 +31,15 @@ uint32_t loader()
 #endif
 
 	/* Load each program segment */
-	ph = (void *)elf + elf->e_phoff;
-	eph = ph + elf->e_phnum;
-	for (; ph < eph; ph++)
+	for (int i = 0; i < elf->e_phnum; i++)
 	{
+		uint32_t offset = elf->e_phoff + i * elf->e_phentsize;
+#ifdef HAS_DEVICE_IDE
+		ide_read((uint8_t *)&segment, ELF_OFFSET_IN_DISK + offset, sizeof(segment));
+		ph = &segment;
+#else
+		ph = (void *)elf + offset;
+#endif
 		if (ph->p_type == PT_LOAD && ph->p_memsz != 0)
 		{
 			uint8_t *dest = (void *)ph->p_vaddr;
@@ -49,7 +55,11 @@ uint32_t loader()
 				brk = new_brk;
 			}
 #endif
+#ifdef HAS_DEVICE_IDE
+			ide_read(dest, ELF_OFFSET_IN_DISK + ph->p_offset, ph->p_filesz);
+#else
 			memcpy(dest, (uint8_t *)elf + ph->p_offset, ph->p_filesz);
+#endif
 			/* The remaining memory (including .bss) has no bytes in the file. */
 			memset(dest + ph->p_filesz, 0, ph->p_memsz - ph->p_filesz);
 		}

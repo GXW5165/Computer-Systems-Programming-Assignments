@@ -4,20 +4,15 @@
 
 #define VMEM_ADDR 0xa0000
 #define SCR_SIZE (320 * 200)
-#define NR_PT ((SCR_SIZE + PT_SIZE - 1) / PT_SIZE) // number of page tables to cover the vmem
 
 PDE *get_updir();
 
 void create_video_mapping()
 {
-
-	/* TODO: create an identical mapping from virtual memory area
-	 * [0xa0000, 0xa0000 + SCR_SIZE) to physical memeory area
-	 * [0xa0000, 0xa0000 + SCR_SIZE) for user program. You may define
-	 * some page tables to create this mapping.
-	 */
-
-	panic("please implement me");
+	static PTE video_pt[NR_PTE] align_to_page;
+	get_updir()[VMEM_ADDR / PT_SIZE].val = make_pde(va_to_pa(video_pt));
+	for (uint32_t addr = VMEM_ADDR; addr < VMEM_ADDR + SCR_SIZE; addr += PAGE_SIZE)
+		video_pt[(addr / PAGE_SIZE) % NR_PTE].val = make_pte(addr);
 }
 
 void video_mapping_write_test()
