@@ -182,7 +182,7 @@ sequenceDiagram
 | `make credits` | `game/data/credits/credits_bgm.wav` | 查看名单和背景音，出现 `END` 后关闭窗口 |
 | `make pal` | `game/data/nemu-pal/` 内的配套数据 | 等待片头，按 Enter 或空格，从“新的故事”进入房间并推进对话 |
 
-仓库不分发游戏数据。请自行准备有权使用、且与文件表大小和顺序匹配的数据。保留的 `make test_pa-4-3` 默认运行 credits，也可传入 `GAME=typing` 或 `GAME=nemu-pal`。图形程序会等待输入，窗口打开时命令不一定自动结束。
+本私有仓库的游戏资源位于 `game/data/`，构建时由 Makefile 按文件表顺序打包。保留的 `make test_pa-4-3` 默认运行 credits，也可传入 `GAME=typing` 或 `GAME=nemu-pal`。图形程序会等待输入，窗口打开时命令不一定自动结束。
 
 ## 用调试器观察执行
 

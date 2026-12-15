@@ -39,7 +39,6 @@ nemu/nemu
 kernel/kernel
 game/game
 testcase/bin/
-game/data/
 *.wav
 *.rpg
 *.mkf
@@ -47,6 +46,7 @@ game/data/
 *.msg
 *.asc
 *.fon
+!/game/data/**
 .lock_tmux
 
 # Debug files
