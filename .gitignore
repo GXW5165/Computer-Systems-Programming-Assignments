@@ -46,7 +46,6 @@ testcase/bin/
 testcase/src/*
 !testcase/src/*.c
 !testcase/src/*.S
-game/data/
 *.wav
 *.rpg
 *.mkf
@@ -54,6 +53,7 @@ game/data/
 *.msg
 *.asc
 *.fon
+!/game/data/**
 .lock_tmux
 
 # Debug files
