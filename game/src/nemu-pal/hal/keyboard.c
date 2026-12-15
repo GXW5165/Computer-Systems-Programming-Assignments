@@ -65,15 +65,23 @@ void clear_key(int index)
 bool process_keys(void (*key_press_callback)(int), void (*key_release_callback)(int))
 {
 	cli();
-	/* TODO: Traverse the key states. Find a key just pressed or released.
-	 * If a pressed key is found, call `key_press_callback' with the keycode.
-	 * If a released key is found, call `key_release_callback' with the keycode.
-	 * If any such key is found, the function return true.
-	 * If no such key is found, the function return false.
-	 * Remember to enable interrupts before returning from the function.
-	 */
+	for (int i = 0; i < NR_KEYS; i++)
+	{
+		int state = query_key(i);
+		if (state == KEY_STATE_PRESS)
+			release_key(i);
+		else if (state == KEY_STATE_RELEASE)
+			clear_key(i);
+		else
+			continue;
 
-	assert(0);
+		sti();
+		if (state == KEY_STATE_PRESS)
+			key_press_callback(get_keycode(i));
+		else
+			key_release_callback(get_keycode(i));
+		return true;
+	}
 	sti();
 	return false;
 }

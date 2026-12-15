@@ -12,38 +12,45 @@ void SDL_BlitSurface(SDL_Surface *src, SDL_Rect *srcrect,
 {
 	assert(dst && src);
 
-	//int sx = (srcrect == NULL ? 0 : srcrect->x);
-	//int sy = (srcrect == NULL ? 0 : srcrect->y);
-	//int dx = (dstrect == NULL ? 0 : dstrect->x);
-	//int dy = (dstrect == NULL ? 0 : dstrect->y);
-	//int w = (srcrect == NULL ? src->w : srcrect->w);
-	//int h = (srcrect == NULL ? src->h : srcrect->h);
-	//if(dst->w - dx < w) { w = dst->w - dx; }
-	//if(dst->h - dy < h) { h = dst->h - dy; }
-	//if(dstrect != NULL) {
-	//	dstrect->w = w;
-	//	dstrect->h = h;
-	//}
+	int sx = srcrect ? srcrect->x : 0, sy = srcrect ? srcrect->y : 0;
+	int dx = dstrect ? dstrect->x : 0, dy = dstrect ? dstrect->y : 0;
+	int w = srcrect ? srcrect->w : src->w;
+	int h = srcrect ? srcrect->h : src->h;
 
-	/* TODO: copy pixels from position (`sx', `sy') with size
-	 * `w' X `h' of `src' surface to position (`dx', `dy') of
-	 * `dst' surface.
-	 */
+	// Clip both rectangles together to keep corresponding pixels aligned.
+	if (sx < 0) { dx -= sx; w += sx; sx = 0; }
+	if (sy < 0) { dy -= sy; h += sy; sy = 0; }
+	if (dx < 0) { sx -= dx; w += dx; dx = 0; }
+	if (dy < 0) { sy -= dy; h += dy; dy = 0; }
+	if (w > src->w - sx) w = src->w - sx;
+	if (h > src->h - sy) h = src->h - sy;
+	if (w > dst->w - dx) w = dst->w - dx;
+	if (h > dst->h - dy) h = dst->h - dy;
+	if (dstrect)
+		*dstrect = (SDL_Rect){dx, dy, w > 0 ? w : 0, h > 0 ? h : 0};
+	if (w <= 0 || h <= 0) return;
 
-	assert(0);
+	for (int i = 0; i < h; i++)
+	{
+		int row = src == dst && dy > sy ? h - 1 - i : i;
+		memmove(dst->pixels + (dy + row) * dst->pitch + dx,
+				src->pixels + (sy + row) * src->pitch + sx, w);
+	}
 }
 
 void SDL_FillRect(SDL_Surface *dst, SDL_Rect *dstrect, uint32_t color)
 {
-	assert(dst);
-	assert(color <= 0xff);
-
-	/* TODO: Fill the rectangle area described by `dstrect'
-	 * in surface `dst' with color `color'. If dstrect is
-	 * NULL, fill the whole surface.
-	 */
-
-	assert(0);
+	assert(dst && color <= 0xff);
+	int x = dstrect ? dstrect->x : 0, y = dstrect ? dstrect->y : 0;
+	int right = dstrect ? x + dstrect->w : dst->w;
+	int bottom = dstrect ? y + dstrect->h : dst->h;
+	if (x < 0) x = 0;
+	if (y < 0) y = 0;
+	if (right > dst->w) right = dst->w;
+	if (bottom > dst->h) bottom = dst->h;
+	if (right <= x) return;
+	for (; y < bottom; y++)
+		memset(dst->pixels + y * dst->pitch + x, color, right - x);
 }
 
 void SDL_SetPalette(SDL_Surface *s, int flags, SDL_Color *colors,
@@ -75,8 +82,7 @@ void SDL_SetPalette(SDL_Surface *s, int flags, SDL_Color *colors,
 
 	if (s->flags & SDL_HWSURFACE)
 	{
-		/* TODO: Set the VGA palette by calling write_palette(). */
-		assert(0);
+		write_palette(colors, ncolors);
 	}
 }
 

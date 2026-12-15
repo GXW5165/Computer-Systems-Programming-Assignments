@@ -33,24 +33,51 @@ Fstate files[NR_FILES + 3];
 void ide_read(uint8_t *, uint32_t, uint32_t);
 void ide_write(uint8_t *, uint32_t, uint32_t);
 
-/* Please implement a simple file system here */
+static Fstate *lookup(int fd)
+{
+	if (fd < 3 || fd >= NR_FILES + 3 || !files[fd].used)
+		return NULL;
+	return &files[fd];
+}
 
 int fs_open(const char *pathname, int flags)
 {
-	panic("Please implement fs_open at fs.c");
-	return -1;
+	size_t index = 0;
+	while (index < NR_FILES && strcmp(pathname, file_table[index].name) != 0)
+		index++;
+	assert(index < NR_FILES);
+
+	int fd = index + 3;
+	files[fd] = (Fstate){.used = true, .index = index};
+	return fd;
 }
 
-size_t fs_read(int fd, void *buf, size_t len)
+/* Files occupy fixed, adjacent ranges in the game image. */
+static ssize_t transfer(int fd, uint8_t *buf, size_t len, bool writing)
 {
-	assert(fd > 2);
-	panic("Please implement fs_read at fs.c");
-	return -1;
+	Fstate *state = lookup(fd);
+	if (!state) return -1;
+	const file_info *file = &file_table[state->index];
+	uint32_t remaining = file->size - state->offset;
+	if (len > remaining) len = remaining;
+	uint32_t pos = file->disk_offset + state->offset;
+	if (writing)
+		ide_write(buf, pos, len);
+	else
+		ide_read(buf, pos, len);
+	state->offset += len;
+	return len;
 }
 
-size_t fs_write(int fd, void *buf, size_t len)
+ssize_t fs_read(int fd, uint8_t *buf, uint32_t len)
 {
-	assert(fd <= 2);
+	return transfer(fd, buf, len, false);
+}
+
+ssize_t fs_write(int fd, uint8_t *buf, uint32_t len)
+{
+	if (fd != 1 && fd != 2)
+		return transfer(fd, buf, len, true);
 #ifdef HAS_DEVICE_SERIAL
 	int i;
 	extern void serial_printc(char);
@@ -69,12 +96,26 @@ size_t fs_write(int fd, void *buf, size_t len)
 
 off_t fs_lseek(int fd, off_t offset, int whence)
 {
-	panic("Please implement fs_lseek at fs.c");
-	return -1;
+	Fstate *state = lookup(fd);
+	if (!state) return -1;
+	uint32_t size = file_table[state->index].size;
+	int64_t pos = offset;
+	switch (whence)
+	{
+	case SEEK_SET: break;
+	case SEEK_CUR: pos += state->offset; break;
+	case SEEK_END: pos += size; break;
+	default: return -1;
+	}
+	if (pos < 0 || pos > size) return -1;
+	state->offset = pos;
+	return pos;
 }
 
 int fs_close(int fd)
 {
-	panic("Please implement fs_close at fs.c");
-	return -1;
+	Fstate *state = lookup(fd);
+	if (!state) return -1;
+	state->used = false;
+	return 0;
 }
